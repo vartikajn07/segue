@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segue — recognition review</title>
+<style>
+body{margin:0;background:#111318;color:#eff1f5;font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:32px 20px 100px}h1{font-size:30px;line-height:1.2}h2{font-size:19px;margin:0 0 8px}.muted{color:#b6bdca}.notice{border-left:3px solid #f38abc;padding-left:16px}article{background:#1c2029;border:1px solid #343b49;border-radius:14px;padding:22px;margin:24px 0}audio{display:block;width:100%;margin:10px 0}.clip{margin:20px 0}.timeline{height:16px;background:#414957;position:relative;border-radius:4px;overflow:hidden}.target{position:absolute;top:0;bottom:0;background:#f38abc;opacity:.8;min-width:3px}.playhead{position:absolute;top:0;bottom:0;width:2px;background:white}.position{font-variant-numeric:tabular-nums;color:#b6bdca;font-size:14px}button,select,input{font:inherit}button,select{background:#2b3342;color:#fff;border:1px solid #69758b;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{background:#3c4860}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f38abc;outline-offset:3px}label{display:block;margin:12px 0}input[type=text]{display:block;box-sizing:border-box;width:100%;background:#111318;color:#fff;border:1px solid #69758b;border-radius:6px;padding:9px}fieldset{border:0;padding:0;margin:16px 0}legend{font-weight:600}.actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.sticky{position:sticky;top:0;background:#111318f5;padding:12px 0;z-index:5}small{display:block;color:#b6bdca}#download{background:#f38abc;color:#13161c;border:0;font-weight:650}.target-label{color:#ffacd1}p{margin:10px 0}
+</style>
+<main>
+<h1>Did we find the right moment?</h1>
+<p class="notice">Check the highlighted section or instant—not the audio quality. These clips have no added transition effects. <strong>Unsure is a useful answer.</strong></p>
+<p class="muted">Chorus: compare the two highlighted passages. Drop: listen for the main beat/bass arriving at the pink marker. No musical terminology is required.</p>
+<div class="sticky actions"><button id="download">Download answers</button><span id="progress" aria-live="polite"></span></div>
+<small>Answers stay on this page until downloaded. Download before closing or reloading.</small>
+<div id="checks"></div><div id="not-proposed" class="muted"></div>
+</main>
+<script>
+const review = /* REVIEW_DATA */;
+const answers = {};
+const root = document.getElementById('checks');
+function el(tag, text, cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function clock(seconds){const n=Math.max(0,Math.floor(seconds));return `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;}
+function update(){document.getElementById('progress').textContent=`${Object.values(answers).filter(a=>a.answer).length} of ${review.checks.length} answered`;}
+for(const check of review.checks){
+  const answer=answers[check.id]={id:check.id,track:check.track,kind:check.kind,answer:null,timing:null,notes:''};
+  const card=el('article');card.append(el('h2',`${check.id} · ${check.kind==='chorus'?'Recurring section':'Beat/bass arrival'}`),el('p',check.track,'muted'),el('p',check.question));
+  for(const [i,clip] of check.clips.entries()){
+    const box=el('div',undefined,'clip');
+    const endLabel=check.kind==='chorus'?`–${clock(clip.sourceTargetEnd)}`:'';
+    box.append(el('p',`${check.kind==='chorus'?`Passage ${i+1}`:'Marked instant'} · song time ${clock(clip.sourceTargetStart)}${endLabel}`,'target-label'));
+    const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.src=clip.file;
+    audio.setAttribute('aria-label',`${check.id}, excerpt ${i+1}`);
+    const timeline=el('div',undefined,'timeline'),target=el('span',undefined,'target'),head=el('span',undefined,'playhead');
+    const duration=clip.sourceEnd-clip.sourceStart;
+    target.style.left=`${100*clip.targetStart/duration}%`;target.style.width=`${100*(clip.targetEnd-clip.targetStart)/duration}%`;
+    timeline.append(target,head);const position=el('div',undefined,'position');
+    const show=()=>{head.style.left=`${Math.min(100,100*audio.currentTime/duration)}%`;position.textContent=`Clip ${clock(audio.currentTime)} / ${clock(duration)} · marker starts at ${clock(clip.targetStart)} in this clip`;};
+    audio.addEventListener('timeupdate',show);audio.addEventListener('play',()=>{for(const other of document.querySelectorAll('audio'))if(other!==audio)other.pause();});
+    const replay=el('button','Replay with lead-in');replay.type='button';replay.addEventListener('click',()=>{audio.currentTime=0;audio.play().catch(()=>{position.textContent='Use the audio Play control to begin.';});});
+    box.append(audio,timeline,position,replay);show();card.append(box);
+  }
+  const field=el('fieldset');field.append(el('legend','What do you hear?'));
+  const choices=check.kind==='chorus'?[['yes','Same main recurring section / chorus'],['no','Repeated backing, verse, or different section'],['unsure','Unsure']]:[['yes','Clear main beat/bass arrival'],['no','Ordinary change / no drop'],['unsure','Unsure']];
+  for(const [value,text] of choices){const label=el('label');const input=el('input');input.type='radio';input.name=check.id;input.value=value;input.addEventListener('change',()=>{answer.answer=value;update();});label.append(input,document.createTextNode(' '+text));field.append(label);}
+  card.append(field);
+  const timingLabel=el('label','Marker timing (optional) '),timing=el('select');timing.setAttribute('aria-label',`${check.id} marker timing`);
+  for(const [value,text] of [['','Not assessed'],['on-point','On point'],['early','Too early'],['late','Too late'],['unsure','Unsure']]){const o=el('option',text);o.value=value;timing.append(o);}
+  timing.addEventListener('change',()=>answer.timing=timing.value||null);timingLabel.append(timing);card.append(timingLabel);
+  const notesLabel=el('label','Anything else? (optional)'),notes=el('input');notes.type='text';notes.placeholder='For example: the beat arrives two seconds later';notes.addEventListener('input',()=>answer.notes=notes.value);notesLabel.append(notes);card.append(notesLabel);root.append(card);
+}
+if(review.notProposed.length){const box=document.getElementById('not-proposed');box.append(el('h2','Where the recognizer abstained'));for(const reason of review.notProposed)box.append(el('p',reason));}
+document.getElementById('download').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({version:review.version,analysisSha256:review.analysisSha256,answers:Object.values(answers)},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='segue-chorus-drop-answers.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+update();
+</script>
+</html>

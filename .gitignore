@@ -30,3 +30,13 @@ songs/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Versioned offline section-analysis cache
+.section-cache/
+
+# Offline recognition research: runtime, model assets and versioned descriptors
+.recognition-runtime/
+.structure-runtime/
+.recognition-models/
+.content-cache/
+__pycache__/

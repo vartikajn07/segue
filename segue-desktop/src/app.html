@@ -1,0 +1,132 @@
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Navigation">
+    <button class="brand" (click)="view.set('mix')" aria-label="Segue home"><img src="assets/design/segue.svg" alt="" /><span>segue</span></button>
+    <nav aria-label="Main navigation">
+      <button [class.active]="view() === 'mix'" (click)="view.set('mix')" [attr.aria-current]="view() === 'mix' ? 'page' : null"><svg aria-hidden="true"><use href="assets/design/icons.svg#home" /></svg>Home</button>
+      <button [class.active]="view() === 'library'" (click)="view.set('library')" [attr.aria-current]="view() === 'library' ? 'page' : null"><svg aria-hidden="true"><use href="assets/design/icons.svg#music" /></svg>Library</button>
+      <button [class.active]="view() === 'playlists'" (click)="view.set('playlists')" [attr.aria-current]="view() === 'playlists' ? 'page' : null"><svg aria-hidden="true"><use href="assets/design/icons.svg#list" /></svg>Playlists</button>
+    </nav>
+  </aside>
+  <main>
+    @if (view() === 'mix' && userName()) {<p class="home-greeting">Hi, {{ userName() }}</p>}
+    <header class="session-header">
+      @if (view() === 'mix') {<input class="mix-name" aria-label="Mix name" maxlength="100" [value]="mixName()" (input)="mixName.set($any($event.target).value)" />}
+      @else {<h1>{{ view() === 'library' ? 'Library' : view() === 'playlists' ? 'Playlists' : 'Equalizer' }}</h1>}
+      @if (view() === 'library') {<button (click)="chooseFolder()" [disabled]="busy()">Add folder</button>}
+      @else {<button class="icon-button add-music" aria-label="Add music" (click)="view.set('library')"><svg aria-hidden="true"><use href="assets/design/icons.svg#plus" /></svg></button>}
+    </header>
+    @if (view() === 'mix') {
+      <section class="deck-pair" aria-label="Outgoing and incoming decks">
+        <segue-waveform [shape]="playback().shape" roleLabel="OUTGOING" [label]="visualFor(outgoingTrack())?.id ?? 'A'" [trackName]="outgoingTrack()?.filename ?? ''" [bpm]="outgoingTrack()?.bpm ?? null" [durationSeconds]="outgoingTrack()?.duration_seconds ?? null" [deck]="visualFor(outgoingTrack())" [seekable]="!!visualFor(outgoingTrack()) && (playback().status === 'playing' || playback().status === 'paused') && !controlsLocked()" (seek)="seekPlayback($event.toString())" />
+        <segue-waveform [shape]="playback().shape" roleLabel="INCOMING" [label]="visualFor(incomingTrack())?.id ?? 'B'" [trackName]="incomingTrack()?.filename ?? ''" [bpm]="incomingTrack()?.bpm ?? null" [durationSeconds]="incomingTrack()?.duration_seconds ?? null" [deck]="visualFor(incomingTrack())" />
+      </section>
+      <section class="home-queue" aria-labelledby="queue-title">
+        <div class="queue-title"><h2 id="queue-title">Queue</h2></div>
+        <ol class="home-track-list">
+          @for (track of queue(); track track.id; let i = $index) {
+            <li [class.current]="track.id === outgoingTrack()?.id">
+              <span class="playing-indicator" aria-hidden="true">@if (track.id === outgoingTrack()?.id) {<i></i><i></i><i></i>}</span>
+              <button class="home-track" (click)="cueTrack(track)" [disabled]="controlsLocked()" [attr.aria-label]="'Play ' + identity(track.filename).title"><img [src]="cover(i)" alt="" /><strong>{{ identity(track.filename).title }}</strong></button>
+              <span class="track-artist">{{ identity(track.filename).artist }}</span><span class="track-duration">{{ durationLabel(track) }}</span>
+              <div class="menu-anchor"><button class="icon-button" [attr.aria-label]="'Options for ' + identity(track.filename).title" [attr.aria-expanded]="trackMenu() === track.id" (click)="trackMenu.set(trackMenu() === track.id ? null : track.id)"><svg aria-hidden="true"><use href="assets/design/icons.svg#more" /></svg></button>
+              @if (trackMenu() === track.id) {<div class="options-menu"><button (click)="moveQueue(i,-1); trackMenu.set(null)" [disabled]="i === 0 || controlsLocked()">Move up</button><button (click)="moveQueue(i,1); trackMenu.set(null)" [disabled]="i === queue().length-1 || controlsLocked()">Move down</button><button (click)="removeFromQueue(track.id); trackMenu.set(null)" [disabled]="controlsLocked()">Remove</button></div>}</div>
+            </li>
+          } @empty {<li class="empty-queue"><button (click)="view.set('library')">Add music</button></li>}
+        </ol>
+      </section>
+    }
+    @if (view() === 'playlists') {
+      <div class="playlist-actions"><button (click)="newMix(); view.set('mix')" [disabled]="controlsLocked()">New playlist</button><button (click)="saveMix()" [disabled]="!queue().length">Save current mix</button></div>
+      @for (mix of savedMixes(); track mix.id) {<button class="saved-mix" (click)="openMix(mix)" [disabled]="controlsLocked()"><strong>{{ mix.name }}</strong><small>{{ mix.paths.length }} tracks</small></button>} @empty {<p class="empty">No saved playlists</p>}
+    }
+    @if (view() === 'library') {
+      <section class="panel folders-panel" aria-label="Music folders">
+        <h2>Folders</h2>
+        @for (root of roots(); track root.path) {
+          <div class="folder-row"><div class="folder-copy"><strong>{{ root.path }}</strong>@if (!root.available) {<small>Folder unavailable</small>}</div><div class="folder-actions"><button class="text-button" (click)="rescanFolder(root)" [disabled]="busy()">Rescan</button><button class="text-button" (click)="removeFolder(root)" [disabled]="busy()" [attr.aria-label]="'Remove folder ' + root.path">Remove</button></div></div>
+        } @empty {<p class="empty">No folders added</p>}
+      </section>
+      <section class="panel library">
+        <div class="panel-heading"><h2>Tracks</h2><label class="search"><span class="sr-only">Search library</span><input #searchInput type="search" placeholder="Search tracks" [value]="searchQuery()" (input)="setSearch(searchInput.value)" /></label></div>
+        <div class="track-list">
+          @for (track of filteredTracks(); track track.id; let i = $index) {
+            <article class="track-row"><img class="library-cover" [src]="cover(i)" alt="" /><div class="track-copy"><strong>{{ identity(track.filename).title }}</strong><small>{{ identity(track.filename).artist }}</small>@if (track.analysis_status === 'failed') {<button class="text-button" (click)="retryTrack(track)" [disabled]="busy()">Retry analysis</button>}</div><button class="queue-add" (click)="addToQueue(track)" [disabled]="isQueued(track.id) || controlsLocked()" [attr.aria-label]="(isQueued(track.id) ? 'Queued: ' : 'Queue ') + identity(track.filename).title">{{ isQueued(track.id) ? 'Queued' : '+ Queue' }}</button></article>
+          } @empty {<p class="empty">{{ tracks().length ? 'No matching tracks' : 'No tracks yet' }}</p>}
+        </div>
+      </section>
+    }
+    @if (view() === 'discover') {
+          <section class="panel suggestions-panel">
+            <div class="panel-heading"><div><h2>Suggested next</h2>@if (suggestionAnchor(); as anchor) {<span>After {{ anchor.filename }}</span>} @else {<span>Add a track to the queue to get suggestions.</span>}</div></div>
+            @if (suggestionAnchor(); as anchor) {
+              @if (!canSequence(anchor)) {<p class="empty queue-empty">Suggestions need completed tempo, energy, and confidence analysis for this track.</p>}
+              @else {
+                @for (suggestion of suggestions(); track suggestion.track.id) {
+                  <article class="suggestion-row"><div class="suggestion-heading"><strong>{{ suggestion.track.filename }}</strong><button class="icon-button" (click)="queueNext(suggestion.track)" [disabled]="controlsLocked()">{{ isQueued(suggestion.track.id) ? 'Move next' : '+ Next' }}</button></div>
+                    <small>{{ detailNumber(suggestion.track, suggestion.track.bpm) }} BPM · {{ camelotKey(suggestion.track) || 'Unknown key' }} · Fit {{ fitPercent(suggestion.plan) }}%</small>
+                    <span class="transition-badge" [class.cut]="suggestion.plan.kind === 'hard-cut'">{{ transitionSummary(suggestion.plan) }}</span>
+                    <details><summary>Why this fit?</summary><ul>@for (reason of suggestion.plan.reasons; track $index) {<li>{{ reason }}</li>}</ul></details>
+                  </article>
+                } @empty {<p class="empty queue-empty">No analyzed candidates are available. Add more tracks or wait for analysis to finish.</p>}
+              }
+            }
+          </section>
+      @if (!suggestionAnchor()) {<div class="empty"><h2>A good mix starts with one track.</h2><p>Choose a song from your library to find compatible tracks.</p><button (click)="view.set('library')">Explore your library</button></div>}
+    }
+    @if (view() === 'eq') {
+      <section class="panel equalizer-panel" aria-label="Equalizer">
+        <div class="panel-heading"><div><h2>Equalizer</h2><span>Shape the full mix. Frequency bands affect every instrument in that range.</span></div>
+          <label><input #eqEnabled type="checkbox" [checked]="playback().equalizer.enabled" (change)="changeEq({enabled: eqEnabled.checked})" /> Enable EQ</label></div>
+        <div class="eq-actions"><label>Preset <select #eqPreset [value]="eqPresetName()" (change)="applyEqPreset(eqPreset.value)"><option value="Custom" disabled>Custom</option>@for (name of eqPresetNames; track name) {<option [value]="name">{{ name }}</option>}</select></label>
+          <button class="text-button" (click)="resetEq()">Reset EQ</button>
+          <label>Preamp <input #eqPreamp type="range" min="-12" max="0" step="0.5" [value]="playback().equalizer.preamp" (input)="changeEq({preamp: +eqPreamp.value})" [disabled]="!playback().equalizer.enabled" /> {{ playback().equalizer.preamp }} dB</label>
+          <span>Auto headroom: −{{ headroom() }} dB</span></div>
+        <div class="eq-bands">@for (frequency of eqFrequencies; track frequency; let i = $index) {
+          <label>{{ frequency >= 1000 ? frequency / 1000 + ' kHz' : frequency + ' Hz' }}
+            <input #eqBand type="range" min="-6" max="6" step="0.5" [value]="playback().equalizer.bands[i]" (input)="changeEqBand(i, +eqBand.value)" [disabled]="!playback().equalizer.enabled" [attr.aria-label]="frequency + ' Hz gain'" />
+            <output>{{ playback().equalizer.bands[i] > 0 ? '+' : '' }}{{ playback().equalizer.bands[i] }} dB</output></label>
+        }</div>
+        <div class="eq-meter"><label>Output peak <meter min="-60" max="0" low="-6" high="-1" optimum="-12" [value]="playback().output.peakDb"></meter> {{ playback().output.peakDb <= -60 ? 'Silent' : playback().output.peakDb.toFixed(1) + ' dBFS' }}</label>
+          <span>Peak reduction: {{ playback().output.reductionDb.toFixed(1) }} dB</span>
+          <span>{{ playback().equalizer.enabled ? 'EQ on' : 'EQ bypassed' }} · Peak protection stays on</span></div>
+        @if (eqSaveNotice()) {<p role="status">{{ eqSaveNotice() }}</p>}
+      </section>
+    }
+    @if (playback().status === 'error') {<p class="status-line" role="alert">{{ playback().notice }}</p>}
+    @if (importantStatus()) {<p class="status-line" role="alert">{{ importantStatus() }}</p>}
+    @if (view() === 'library' && busy()) {<p role="status">Loading…</p>}
+    @if (view() === 'library' && failedCount()) {<button (click)="retryFailed()" [disabled]="busy()">Retry {{ failedCount() }} failed tracks</button>}
+  </main>
+</div>
+<footer class="player-bar" aria-label="Playback controls">
+  <div class="player-identity"><img [src]="cover(queue().indexOf(outgoingTrack()!))" alt="" /><div><strong>{{ outgoingTrack() ? identity(outgoingTrack()!.filename).title : 'Nothing playing' }}</strong><small>{{ outgoingTrack() ? identity(outgoingTrack()!.filename).artist : '' }}</small></div></div>
+  <div class="transport">
+    <button aria-label="Previous track" (click)="previousPlayback()" [disabled]="!queue().length || controlsLocked()"><svg aria-hidden="true"><use href="assets/design/icons.svg#previous" /></svg></button>
+    <button class="play-button" [attr.aria-label]="playback().status === 'playing' ? 'Pause' : 'Play'" (click)="togglePlayback()" [disabled]="!queue().length || playback().status === 'loading'" [attr.aria-busy]="playback().status === 'loading'"><svg aria-hidden="true"><use [attr.href]="'assets/design/icons.svg#' + (playback().status === 'playing' ? 'pause' : 'play')" /></svg></button>
+    <button aria-label="Next track" (click)="nextPlayback()" [disabled]="!queue().length || controlsLocked()"><svg aria-hidden="true"><use href="assets/design/icons.svg#next" /></svg></button>
+  </div>
+  <label class="volume-control"><svg aria-hidden="true"><use href="assets/design/icons.svg#volume" /></svg><input aria-label="Volume" type="range" min="0" max="1" step="0.01" [value]="playback().volume" (input)="setPlaybackVolume($any($event.target).value)" /></label>
+</footer>
+<dialog #lengthDialog class="length-dialog" aria-labelledby="length-title" (click)=" $event.target === lengthDialog && closeDialog(lengthDialog)">
+  <div class="dialog-heading"><h2 id="length-title">Find your flow</h2><button class="icon-button" aria-label="Close transition length" (click)="closeDialog(lengthDialog)"><img src="assets/design/close.svg" alt="" /></button></div>
+  <p>Choose how long your tracks overlap.</p>
+  <div class="bar-choices" role="group" aria-label="Transition length">@for (bars of barOptions; track bars) {<button [class.selected]="pendingBars() === 'bars:' + bars" [attr.aria-pressed]="pendingBars() === 'bars:' + bars" (click)="pendingBars.set('bars:' + bars)"><strong>{{ bars }} bars</strong><small>{{ bars === 2 ? 'Quick' : bars === 4 ? 'Balanced' : bars === 8 ? 'Unhurried' : 'Extended' }}</small></button>}</div>
+  <button class="auto-length" [class.selected]="pendingBars() === 'auto'" [attr.aria-pressed]="pendingBars() === 'auto'" (click)="pendingBars.set('auto')">✦ Let Auto choose</button>
+  <div class="dialog-guidance"><img src="assets/design/help.svg" alt="" /><div><p>{{ durationGuidance(pendingBars()) }}</p><small>Based on outgoing tempo in 4/4. Uncertain grids use seconds.</small></div></div>
+  <button class="primary apply-length" (click)="applyLength()" [disabled]="controlsLocked()">{{ pendingBars() === 'auto' ? 'Apply Auto length' : 'Apply ' + pendingBars().replace('bars:', '') + (pendingBars().startsWith('bars:') ? ' bars' : ' seconds') }}</button>
+</dialog>
+<dialog #mixDialog class="saved-dialog" aria-labelledby="saved-title" (click)="$event.target === mixDialog && closeDialog(mixDialog)">
+  <div class="dialog-heading"><h2 id="saved-title">Your saved mixes</h2><button class="icon-button" aria-label="Close saved mixes" (click)="closeDialog(mixDialog)"><img src="assets/design/close.svg" alt="" /></button></div>
+  @for (mix of savedMixes(); track mix.id) {<button class="saved-mix" (click)="openMix(mix)" [disabled]="controlsLocked()"><strong>{{ mix.name }}</strong><small>{{ mix.paths.length }} tracks · {{ mix.updatedAt | date:'mediumDate' }}</small></button>} @empty {<p>Save a mix to keep its queue and transition settings on this device.</p>}
+</dialog>
+
+<dialog #welcomeDialog class="welcome-dialog" aria-labelledby="welcome-title">
+  <h2 id="welcome-title">What should we call you?</h2>
+  <form (submit)="saveUserName($event)">
+    <label class="sr-only" for="welcome-name">Your name</label>
+    <input id="welcome-name" name="name" type="text" autocomplete="given-name" maxlength="60" placeholder="Your name" autofocus [value]="nameDraft()" (input)="nameDraft.set($any($event.target).value); nameError.set('')" [attr.aria-invalid]="nameError() ? 'true' : null" [attr.aria-describedby]="nameError() ? 'name-error' : null" />
+    @if (nameError()) {<p id="name-error" role="alert">{{ nameError() }}</p>}
+    <button class="welcome-continue" type="submit" [disabled]="!nameDraft().trim()">Continue</button>
+    <button class="welcome-skip" type="button" (click)="welcomeDialog.close()">Not now</button>
+  </form>
+</dialog>

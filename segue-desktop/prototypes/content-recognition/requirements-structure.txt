@@ -1,0 +1,3 @@
+# Chorus/drop pass only. No TensorFlow, PyTorch or model download needed.
+numpy>=1.26,<3
+scipy>=1.12,<2

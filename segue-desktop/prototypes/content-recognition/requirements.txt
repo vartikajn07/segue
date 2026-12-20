@@ -1,0 +1,5 @@
+# Offline Linux research runtime only. Not Electron/application dependencies.
+tensorflow-cpu==2.20.0
+librosa==0.11.0
+numpy>=1.26,<3
+scipy>=1.12,<2

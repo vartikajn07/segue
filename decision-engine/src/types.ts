@@ -12,6 +12,8 @@ export interface TrackMetadata {
   analysisConfidence?: number;
 }
 
+export type TransitionBars = 2 | 4 | 8 | 16;
+
 export type TransitionKind = "crossfade" | "hard-cut";
 
 export interface TransitionPlan {
@@ -19,7 +21,9 @@ export interface TransitionPlan {
   /** Target playback rate for the incoming deck. 1 means no tempo adjustment. */
   incomingPlaybackRate: number;
   overlapSeconds: number;
-  /** The crossfade must begin on a 32-beat (8-bar, 4/4) phrase boundary. */
+  /** Nominal outgoing bars, assuming 4/4. Null/absent means a seconds-based blend. */
+  overlapBars?: TransitionBars | null;
+  /** When enabled, use estimated bar/phrase boundaries for beat matching; otherwise blend at native tempo near the end. */
   phraseAlignment: {
     beatsPerPhrase: 32;
     enabled: boolean;
@@ -35,10 +39,10 @@ export interface TransitionPlan {
 }
 
 export interface DecisionOptions {
-  /** Largest permitted tempo change for a crossfade. Defaults to 8%. */
+  /** Largest permitted tempo change for a beat-matched crossfade. Defaults to 8%. */
   maxStretchPercent?: number;
-  /** Below this, the engine chooses the safer hard cut. Defaults to 0.55. */
+  /** Minimum fit for beat matching; otherwise use a short native-tempo blend. Defaults to 0.55. */
   minimumCrossfadeScore?: number;
-  /** Below this, automated beat-grid scheduling is too uncertain for a blend. Defaults to 0.35. */
+  /** Below this, use a native-tempo blend instead of trusting beat timing. Defaults to 0.35. */
   minimumAnalysisConfidence?: number;
 }

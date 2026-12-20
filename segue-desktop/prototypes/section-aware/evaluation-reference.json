@@ -1,0 +1,66 @@
+{
+  "tracks": [
+    {
+      "name": "00 - David Guetta - Titanium (feat. Sia).flac",
+      "hash": "d49ce26b0e293f49281af33e32bfedf9fa49272b54c9c39d36aa67ef95c655e9"
+    },
+    {
+      "name": "AVICII-01-Wake-Me-Up-1118050.mp3",
+      "hash": "90798f46fe23284ab89c2682a54f1843e6d806f0979b82cc475a3381df1fe5a3"
+    },
+    {
+      "name": "Billie Jean Michael Jackson 128 Kbps.mp3",
+      "hash": "7fd75c75110a6f63482242f69f6e2f38a4ea3b30e1a59fd10d5afa13d95a3b5b"
+    },
+    {
+      "name": "Daft_Punk_-_One_more_time_(mp3.pm).mp3",
+      "hash": "2be7cb4d443f789be06bd773de5a5a2fc359797b34759c9fa17e4fce840dc63f"
+    },
+    {
+      "name": "Lady_Gaga_-_Poker_Face_Song_.mp3",
+      "hash": "de8ac6e0bce218ed8b131422aee65e16cc66b3838b983449c1b19bea5a5621d6"
+    }
+  ],
+  "pairs": [
+    {
+      "outgoing": "00 - David Guetta - Titanium (feat. Sia).flac",
+      "incoming": "AVICII-01-Wake-Me-Up-1118050.mp3"
+    },
+    {
+      "outgoing": "AVICII-01-Wake-Me-Up-1118050.mp3",
+      "incoming": "Billie Jean Michael Jackson 128 Kbps.mp3"
+    },
+    {
+      "outgoing": "Billie Jean Michael Jackson 128 Kbps.mp3",
+      "incoming": "Daft_Punk_-_One_more_time_(mp3.pm).mp3"
+    },
+    {
+      "outgoing": "Daft_Punk_-_One_more_time_(mp3.pm).mp3",
+      "incoming": "Lady_Gaga_-_Poker_Face_Song_.mp3"
+    },
+    {
+      "outgoing": "Lady_Gaga_-_Poker_Face_Song_.mp3",
+      "incoming": "00 - David Guetta - Titanium (feat. Sia).flac"
+    },
+    {
+      "outgoing": "00 - David Guetta - Titanium (feat. Sia).flac",
+      "incoming": "Billie Jean Michael Jackson 128 Kbps.mp3"
+    },
+    {
+      "outgoing": "AVICII-01-Wake-Me-Up-1118050.mp3",
+      "incoming": "Daft_Punk_-_One_more_time_(mp3.pm).mp3"
+    },
+    {
+      "outgoing": "Billie Jean Michael Jackson 128 Kbps.mp3",
+      "incoming": "Lady_Gaga_-_Poker_Face_Song_.mp3"
+    },
+    {
+      "outgoing": "Daft_Punk_-_One_more_time_(mp3.pm).mp3",
+      "incoming": "00 - David Guetta - Titanium (feat. Sia).flac"
+    },
+    {
+      "outgoing": "Lady_Gaga_-_Poker_Face_Song_.mp3",
+      "incoming": "AVICII-01-Wake-Me-Up-1118050.mp3"
+    }
+  ]
+}
